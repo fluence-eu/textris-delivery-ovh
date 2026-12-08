@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - Instrument `deliver.textris_ovh` with the delivered message and the OVH job ids
