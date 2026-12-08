@@ -30,6 +30,7 @@ module Textris
     class Ovh < Base
       extend Configuration
 
+      require 'active_support/notifications'
       require 'digest'
       require 'faraday'
       require 'json'
@@ -42,15 +43,20 @@ module Textris
 
       # Delivers an SMS message to the specified phone number.
       #
+      # Instruments +deliver.textris_ovh+ with the delivered +:message+ and the
+      # OVH job +:ids+, since Textris::Message#deliver discards this return value.
+      #
       # @param to_phone [String] The recipient's phone number
       # @return [Hash] The parsed JSON response from the OVH API
       def deliver(to_phone)
-        send_sms(
-          message: message.content,
-          receivers: [Textris::PhoneFormatter.format(to_phone)],
-          sender: Textris::PhoneFormatter.format(message.from),
-          noStopClause: true
-        )
+        ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:) do |payload|
+          send_sms(
+            message: message.content,
+            receivers: [Textris::PhoneFormatter.format(to_phone)],
+            sender: Textris::PhoneFormatter.format(message.from),
+            noStopClause: true
+          ).tap { |response| payload[:ids] = response['ids'] }
+        end
       end
 
       private
