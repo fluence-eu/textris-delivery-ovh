@@ -41,6 +41,9 @@ module Textris
       # @return [String] API version used for requests
       API_VERSION = '1.0'
 
+      # Raised when OVH refuses a request, with its status and message.
+      class Error < StandardError; end
+
       # Delivers an SMS message to the specified phone number.
       #
       # Instruments +deliver.textris_ovh+ with the delivered +:message+ and the
@@ -48,6 +51,7 @@ module Textris
       #
       # @param to_phone [String] The recipient's phone number
       # @return [Hash] The parsed JSON response from the OVH API
+      # @raise [Error] When OVH refuses the message
       def deliver(to_phone)
         ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:) do |payload|
           send_sms(
@@ -78,6 +82,7 @@ module Textris
       # @option params [Symbol] :method The HTTP method (:get, :post, etc.)
       # @option params [Hash] :query The request body to send as JSON
       # @return [Hash] The parsed JSON response
+      # @raise [Error] When OVH answers with an error status
       def query(path, **params)
         query = params[:query].to_json
         signature, timestamp = signature_timestamp(
@@ -92,9 +97,20 @@ module Textris
           'X-Ovh-Timestamp' => timestamp,
           'Content-Type' => 'application/json'
         }
-        response = conn.run_request(params[:method], "/#{API_VERSION}/#{path}", query, headers)
+        parse(conn.run_request(params[:method], "/#{API_VERSION}/#{path}", query, headers))
+      end
 
-        JSON.parse(response.body)
+      # Parses an OVH response. Faraday does not raise on an error status:
+      # without this check, a refused message would read as a sent one.
+      #
+      # @param response [Faraday::Response] The OVH response
+      # @return [Hash] The parsed JSON body
+      # @raise [Error] When OVH answers with an error status
+      def parse(response)
+        body = JSON.parse(response.body)
+        return body if response.success?
+
+        raise Error, "OVH answered #{response.status}: #{body["message"]}"
       end
 
       # Sends an SMS message via the OVH API.
