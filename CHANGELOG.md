@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Fixed
+
+- Raise `Textris::Delivery::Ovh::Error` when OVH refuses a request, instead of returning its error body as a response
+
 ## [0.3.0] - 2026-12-08
 
 ### Changed
