@@ -76,6 +76,19 @@ end
 NotificationTexter.welcome(user).deliver_now
 ```
 
+### OVH job ids
+
+`deliver_now` returns the message, not the OVH response. Each delivery instruments `deliver.textris_ovh` with the `:message` and the OVH job `:ids`, the ones OVH sends back to the SMS account callback URL:
+
+```ruby
+message = NotificationTexter.welcome(user)
+ids = nil
+callback = ->(*, payload) { ids = payload[:ids] if payload[:message].equal?(message) }
+ActiveSupport::Notifications.subscribed(callback, 'deliver.textris_ovh') { message.deliver_now }
+```
+
+The subscription lasts for the block but is process-wide: compare the message to ignore concurrent deliveries.
+
 ## Requirements
 
 - Ruby >= 3.1.0
