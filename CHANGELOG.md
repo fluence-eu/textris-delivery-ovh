@@ -1,5 +1,12 @@
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+### Changed
+
+- Require Ruby 3.3 (3.1 and 3.2 reached their end of life) and activesupport 7.2, the oldest maintained Rails
+- Test on Ruby 3.3, 3.4 and 4.0, and publish with Ruby 4.0
+
 ## [0.2.0] - 2026-12-08
 
 ### Added
