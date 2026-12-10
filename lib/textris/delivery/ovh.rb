@@ -42,25 +42,38 @@ module Textris
       API_VERSION = '1.0'
 
       # Raised when OVH refuses a request, with its status and message.
-      class Error < StandardError; end
+      class Error < StandardError
+        # @return [Integer] The HTTP status OVH answered
+        attr_reader :status
+
+        # @return [String] The message OVH gave for its refusal
+        attr_reader :reason
+
+        # @param status [Integer] The HTTP status OVH answered
+        # @param reason [String] The message OVH gave for its refusal
+        def initialize(status, reason)
+          @status = status
+          @reason = reason
+          super("OVH answered #{status}: #{reason}")
+        end
+      end
 
       # Delivers an SMS message to the specified phone number.
       #
       # Instruments +deliver.textris_ovh+ with the delivered +:message+ and the
       # OVH job +:ids+, since Textris::Message#deliver discards this return value.
+      # A refused message raises and instruments nothing.
       #
       # @param to_phone [String] The recipient's phone number
       # @return [Hash] The parsed JSON response from the OVH API
       # @raise [Error] When OVH refuses the message
       def deliver(to_phone)
-        ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:) do |payload|
-          send_sms(
-            message: message.content,
-            receivers: [Textris::PhoneFormatter.format(to_phone)],
-            sender: Textris::PhoneFormatter.format(message.from),
-            noStopClause: true
-          ).tap { |response| payload[:ids] = response['ids'] }
-        end
+        send_sms(
+          message: message.content,
+          receivers: [Textris::PhoneFormatter.format(to_phone)],
+          sender: Textris::PhoneFormatter.format(message.from),
+          noStopClause: true
+        ).tap { |response| ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:, ids: response['ids']) }
       end
 
       private
@@ -110,7 +123,7 @@ module Textris
         body = JSON.parse(response.body)
         return body if response.success?
 
-        raise Error, "OVH answered #{response.status}: #{body["message"]}"
+        raise Error.new(response.status, body['message'])
       end
 
       # Sends an SMS message via the OVH API.

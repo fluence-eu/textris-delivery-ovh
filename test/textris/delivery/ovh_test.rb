@@ -32,8 +32,9 @@ class OvhTest < Minitest::Test
       ActiveSupport::Notifications.subscribed(callback, 'deliver.textris_ovh') { delivery.deliver('+33612345678') }
     end
 
+    assert_equal [401, 'You must login first'], [error.status, error.reason]
     assert_equal 'OVH answered 401: You must login first', error.message
-    assert_nil events.first[:ids]
+    assert_empty events
   end
 
   private

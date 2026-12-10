@@ -2,7 +2,8 @@
 
 ### Fixed
 
-- Raise `Textris::Delivery::Ovh::Error` when OVH refuses a request, instead of returning its error body as a response
+- Raise `Textris::Delivery::Ovh::Error` when OVH refuses a request, instead of returning its error body as a response; the error exposes OVH's `status` and `reason`
+- Instrument `deliver.textris_ovh` only for a message OVH accepted: a refused one no longer publishes an event without job ids
 
 ## [0.3.0] - 2026-12-08
 
