@@ -76,7 +76,7 @@ end
 NotificationTexter.welcome(user).deliver_now
 ```
 
-A refused message raises `Textris::Delivery::Ovh::Error` with OVH's status and message, such as `OVH answered 401: You must login first`.
+A refused message raises `Textris::Delivery::Ovh::Error`. Its `status` is the HTTP status OVH answered and its `reason` the message OVH gave, such as `401` and `You must login first`.
 
 ### OVH job ids
 
