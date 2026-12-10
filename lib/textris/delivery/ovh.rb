@@ -48,19 +48,18 @@ module Textris
       #
       # Instruments +deliver.textris_ovh+ with the delivered +:message+ and the
       # OVH job +:ids+, since Textris::Message#deliver discards this return value.
+      # A refused message raises and instruments nothing.
       #
       # @param to_phone [String] The recipient's phone number
       # @return [Hash] The parsed JSON response from the OVH API
       # @raise [Error] When OVH refuses the message
       def deliver(to_phone)
-        ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:) do |payload|
-          send_sms(
-            message: message.content,
-            receivers: [Textris::PhoneFormatter.format(to_phone)],
-            sender: Textris::PhoneFormatter.format(message.from),
-            noStopClause: true
-          ).tap { |response| payload[:ids] = response['ids'] }
-        end
+        send_sms(
+          message: message.content,
+          receivers: [Textris::PhoneFormatter.format(to_phone)],
+          sender: Textris::PhoneFormatter.format(message.from),
+          noStopClause: true
+        ).tap { |response| ActiveSupport::Notifications.instrument('deliver.textris_ovh', message:, ids: response['ids']) }
       end
 
       private

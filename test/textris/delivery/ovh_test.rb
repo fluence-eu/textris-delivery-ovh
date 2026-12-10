@@ -33,7 +33,7 @@ class OvhTest < Minitest::Test
     end
 
     assert_equal 'OVH answered 401: You must login first', error.message
-    assert_nil events.first[:ids]
+    assert_empty events
   end
 
   private
