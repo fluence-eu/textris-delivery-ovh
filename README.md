@@ -76,9 +76,11 @@ end
 NotificationTexter.welcome(user).deliver_now
 ```
 
+A refused message raises `Textris::Delivery::Ovh::Error` with OVH's status and message, such as `OVH answered 401: You must login first`.
+
 ### OVH job ids
 
-`deliver_now` returns the message, not the OVH response. Each delivery instruments `deliver.textris_ovh` with the `:message` and the OVH job `:ids`, the ones OVH sends back to the SMS account callback URL:
+`deliver_now` returns the message, not the OVH response. Each message OVH accepts instruments `deliver.textris_ovh` with the `:message` and the OVH job `:ids`, the ones OVH sends back to the SMS account callback URL:
 
 ```ruby
 message = NotificationTexter.welcome(user)
